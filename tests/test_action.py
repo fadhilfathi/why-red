@@ -64,3 +64,21 @@ def test_action_composite_steps_are_pinned_and_injection_safe() -> None:
 
     assert uses_count >= 1
     assert writes_summary, "action.yml must write markdown output to $GITHUB_STEP_SUMMARY"
+
+
+def test_action_installs_from_action_checkout() -> None:
+    action = _load_action()
+    steps = action["runs"]["steps"]
+    install_steps = [step for step in steps if step.get("name") == "Install why-red"]
+    assert len(install_steps) == 1, "expected exactly one 'Install why-red' step"
+
+    step = install_steps[0]
+    env = step.get("env")
+    assert isinstance(env, dict), "Install why-red step must pass ACTION_PATH via env:"
+    assert env.get("ACTION_PATH") == "${{ github.action_path }}"
+
+    script = str(step.get("run", ""))
+    assert 'uv tool install "$ACTION_PATH"' in script
+    assert not re.search(r"\b(?:uv\s+tool|pip)\s+install\b.*\bwhy-red\b", script), (
+        "action.yml must install from the action checkout, not from a package index"
+    )

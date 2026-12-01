@@ -23,7 +23,9 @@ runs:
 
     - name: Install why-red
       shell: bash
-      run: uv tool install why-red
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: uv tool install "$ACTION_PATH"
 
     - name: Run why-red
       shell: bash
