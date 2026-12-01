@@ -51,7 +51,7 @@
 - [x] `--markdown` output is directly pasteable.
 - [x] `action.yml` composite action added.
 - [x] README has a before/after asset and measured numbers.
-- [ ] Switch `main` to PR-only with required checks (gate 3.11/3.12/3.13, windows-smoke, gitleaks, pinned-actions) before tagging. Direct pushes were kept through P4 because `make gate` before push covers a solo project.
+- [x] Switch `main` to PR-only with required checks (gate 3.11/3.12/3.13, windows-smoke, gitleaks, pinned-actions) before tagging. Direct pushes were kept through P4 because `make gate` before push covers a solo project.
 - [ ] Tag `v1.0.0`; release workflow publishes to PyPI.
 
 ## P6 — Optional AI layer (not started)

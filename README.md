@@ -54,6 +54,7 @@ Tells you why a GitHub Actions run failed: failure class, the log lines that pro
 ```bash
 uv tool install why-red
 # or: pipx install why-red
+# or: pip install why-red
 ```
 
 Requires the `gh` CLI, authenticated (`gh auth status`).
@@ -81,7 +82,7 @@ Run `why-red` directly in a workflow to diagnose a failed run and append the Mar
 ```yaml
 - name: Diagnose failed workflow run
   if: failure()
-  uses: fadhilfathi/why-red@<commit-sha>
+  uses: fadhilfathi/why-red@v1.0.0
   with:
     run-id: ${{ github.run_id }}      # numeric run ID or full Actions run URL
     format: markdown                  # markdown (default), json, or terminal
@@ -170,7 +171,6 @@ Only the extracted excerpt is sent, never the full log. Never required — the t
 - Requires `gh` CLI authentication.
 - Subject to GitHub's log retention limits (logs are deleted after 90 days by default).
 - Classification is rule-based; reports UNCLASSIFIED when unsure.
-- Not yet released.
 
 ## Development
 
