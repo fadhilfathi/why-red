@@ -70,3 +70,32 @@ def test_gh_error_exits_one(fake_gh: FakeGh) -> None:
     result = runner.invoke(app, ["99", "-R", "o/r", "--no-cache"])
     assert result.exit_code == 1
     assert "HTTP 404" in result.output
+
+
+def test_cli_json_flag_emits_valid_report_json() -> None:
+    import json
+
+    from why_red.models.report import Report
+
+    result = runner.invoke(app, ["--fixture", str(FIXTURE), "--json"])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    report = Report.model_validate(data)
+    assert report.classification.failure_class.value == "TEST_FAILURE"
+    assert report.schema_version == 1
+    result.output.encode("cp1252")
+
+
+def test_cli_markdown_flag_emits_gfm() -> None:
+    result = runner.invoke(app, ["--fixture", str(FIXTURE), "--markdown"])
+    assert result.exit_code == 0, result.output
+    assert result.output.startswith("## TEST_FAILURE ")
+    assert "| Run | Job | Step | Compression |" in result.output
+    assert "```text\n" in result.output
+    result.output.encode("cp1252")
+
+
+def test_cli_json_and_markdown_are_mutually_exclusive() -> None:
+    result = runner.invoke(app, ["--fixture", str(FIXTURE), "--json", "--markdown"])
+    assert result.exit_code == 2
+    assert "mutually exclusive" in result.output

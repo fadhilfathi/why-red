@@ -1,4 +1,4 @@
-.PHONY: sync lint fmt fmt-check type test gate build clean measure
+.PHONY: sync lint fmt fmt-check type test gate build clean measure schema
 
 sync:
 	uv sync --all-groups
@@ -23,6 +23,9 @@ gate: lint fmt-check type test
 
 measure:
 	uv run python fixtures/measure.py
+
+schema:
+	uv run python scripts/generate_schema.py
 
 build:
 	uv build

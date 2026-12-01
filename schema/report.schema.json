@@ -1,0 +1,563 @@
+{
+  "$defs": {
+    "AiSummary": {
+      "description": "Output of the optional AI layer. Absent unless `--ai` was passed.",
+      "properties": {
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "suggested_fix": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggested Fix"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "summary"
+      ],
+      "title": "AiSummary",
+      "type": "object"
+    },
+    "Classification": {
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "failure_class": {
+          "$ref": "#/$defs/FailureClass"
+        },
+        "next_checks": {
+          "description": "Rule-supplied things to look at next.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Next Checks",
+          "type": "array"
+        },
+        "rule_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Identifier of the rule that fired; None for UNCLASSIFIED.",
+          "title": "Rule Id"
+        }
+      },
+      "required": [
+        "failure_class",
+        "confidence"
+      ],
+      "title": "Classification",
+      "type": "object"
+    },
+    "Conclusion": {
+      "description": "GitHub's `conclusion` values. UNKNOWN covers null and any value we do not model.",
+      "enum": [
+        "success",
+        "failure",
+        "cancelled",
+        "skipped",
+        "neutral",
+        "timed_out",
+        "action_required",
+        "startup_failure",
+        "unknown"
+      ],
+      "title": "Conclusion",
+      "type": "string"
+    },
+    "Evidence": {
+      "description": "One real log line that supports a classification.",
+      "properties": {
+        "line_no": {
+          "description": "1-based line number in the raw job log.",
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "text": {
+          "description": "Verbatim log line, ANSI stripped, never paraphrased.",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line_no",
+        "text"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "Excerpt": {
+      "properties": {
+        "compression_ratio": {
+          "description": "total_lines / shown lines. 0.0 when nothing is shown.",
+          "readOnly": true,
+          "title": "Compression Ratio",
+          "type": "number"
+        },
+        "job_id": {
+          "title": "Job Id",
+          "type": "integer"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/ExcerptLine"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "total_lines": {
+          "description": "Line count of the raw job log.",
+          "minimum": 0,
+          "title": "Total Lines",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "job_id",
+        "total_lines",
+        "compression_ratio"
+      ],
+      "title": "Excerpt",
+      "type": "object"
+    },
+    "ExcerptLine": {
+      "properties": {
+        "highlight": {
+          "default": false,
+          "description": "True if this line is evidence.",
+          "title": "Highlight",
+          "type": "boolean"
+        },
+        "line_no": {
+          "description": "1-based line number in the raw job log.",
+          "minimum": 1,
+          "title": "Line No",
+          "type": "integer"
+        },
+        "text": {
+          "description": "Verbatim line, ANSI stripped.",
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line_no",
+        "text"
+      ],
+      "title": "ExcerptLine",
+      "type": "object"
+    },
+    "FailureClass": {
+      "enum": [
+        "DEPENDENCY_RESOLUTION",
+        "COMPILATION_ERROR",
+        "TEST_FAILURE",
+        "FLAKY_TEST",
+        "OOM_KILLED",
+        "TIMEOUT",
+        "DISK_FULL",
+        "AUTH_FAILURE",
+        "RATE_LIMITED",
+        "NETWORK_FAILURE",
+        "CACHE_MISS",
+        "LINT_FAILURE",
+        "MISSING_SECRET",
+        "CONFIG_ERROR",
+        "INFRASTRUCTURE",
+        "UNCLASSIFIED"
+      ],
+      "title": "FailureClass",
+      "type": "string"
+    },
+    "Job": {
+      "properties": {
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "conclusion": {
+          "$ref": "#/$defs/Conclusion",
+          "default": "unknown"
+        },
+        "html_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Html Url"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "runner_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Runner Name"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "status": {
+          "default": "unknown",
+          "title": "Status",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Job",
+      "type": "object"
+    },
+    "Location": {
+      "description": "The failing job and step chosen by the locate stage, with the reason it was\nchosen. `reason` must name the rule applied, because a wrong location poisons\nevery downstream stage.",
+      "properties": {
+        "job_id": {
+          "title": "Job Id",
+          "type": "integer"
+        },
+        "job_name": {
+          "title": "Job Name",
+          "type": "string"
+        },
+        "line_range": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "1-based inclusive line span of this step in the raw job log, derived from timestamps; None when the log is unavailable.",
+          "title": "Line Range"
+        },
+        "other_failed_steps": {
+          "description": "Step numbers that also failed but were not chosen (e.g. cleanup).",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Other Failed Steps",
+          "type": "array"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "step_name": {
+          "title": "Step Name",
+          "type": "string"
+        },
+        "step_number": {
+          "minimum": 1,
+          "title": "Step Number",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "job_id",
+        "job_name",
+        "step_number",
+        "step_name",
+        "reason"
+      ],
+      "title": "Location",
+      "type": "object"
+    },
+    "Run": {
+      "properties": {
+        "conclusion": {
+          "$ref": "#/$defs/Conclusion",
+          "default": "unknown"
+        },
+        "created_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Created At"
+        },
+        "event": {
+          "title": "Event",
+          "type": "string"
+        },
+        "head_branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Head Branch"
+        },
+        "head_sha": {
+          "title": "Head Sha",
+          "type": "string"
+        },
+        "html_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Html Url"
+        },
+        "id": {
+          "title": "Id",
+          "type": "integer"
+        },
+        "jobs": {
+          "items": {
+            "$ref": "#/$defs/Job"
+          },
+          "title": "Jobs",
+          "type": "array"
+        },
+        "repo": {
+          "description": "`owner/name`.",
+          "title": "Repo",
+          "type": "string"
+        },
+        "run_attempt": {
+          "default": 1,
+          "title": "Run Attempt",
+          "type": "integer"
+        },
+        "run_number": {
+          "title": "Run Number",
+          "type": "integer"
+        },
+        "status": {
+          "default": "unknown",
+          "description": "queued | in_progress | completed.",
+          "title": "Status",
+          "type": "string"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Part of the cache key: a re-run changes it.",
+          "title": "Updated At"
+        },
+        "workflow_name": {
+          "title": "Workflow Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "repo",
+        "workflow_name",
+        "run_number",
+        "event",
+        "head_sha"
+      ],
+      "title": "Run",
+      "type": "object"
+    },
+    "Step": {
+      "properties": {
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "conclusion": {
+          "$ref": "#/$defs/Conclusion",
+          "default": "unknown"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "number": {
+          "description": "1-based step index within the job.",
+          "minimum": 1,
+          "title": "Number",
+          "type": "integer"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        }
+      },
+      "required": [
+        "number",
+        "name"
+      ],
+      "title": "Step",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "ai": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AiSummary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "classification": {
+      "$ref": "#/$defs/Classification"
+    },
+    "excerpt": {
+      "$ref": "#/$defs/Excerpt"
+    },
+    "location": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Location"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "None when no failing step could be located."
+    },
+    "run": {
+      "$ref": "#/$defs/Run"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run",
+    "classification",
+    "excerpt"
+  ],
+  "title": "Report",
+  "type": "object"
+}
