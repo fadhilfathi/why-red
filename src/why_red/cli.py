@@ -1,8 +1,9 @@
-"""Typer entry point. P1 wires fetch + cache + locate; classify/extract/render follow."""
+"""Typer entry point: fetch + cache + locate + classify + extract + render."""
 
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 from typing import Annotated
 
@@ -11,7 +12,8 @@ import typer
 from why_red import __version__
 from why_red.fetch.cache import default_cache_dir
 from why_red.fetch.github import GhError
-from why_red.pipeline import Loaded, classify_in, load_dir, load_run, locate_in
+from why_red.pipeline import Loaded, build_report, load_dir, load_run
+from why_red.render.terminal import render_terminal
 
 app = typer.Typer(add_completion=False, rich_markup_mode=None)
 
@@ -75,26 +77,7 @@ def main(
 
 
 def _print_report(loaded: Loaded) -> None:
-    run = loaded.run
-    typer.echo(f"run {run.id} {run.repo} {run.workflow_name!r} {run.status}/{run.conclusion.value}")
-    loc = locate_in(loaded)
-    if loc is None:
-        typer.echo("no failed job in this run")
-        return
-    typer.echo(f"job  {loc.job_id} {loc.job_name}")
-    typer.echo(f"step {loc.step_number} {loc.step_name}")
-    typer.echo(f"why  {loc.reason}")
-    if loc.other_failed_steps:
-        typer.echo(f"also failed: steps {loc.other_failed_steps}")
-    if loc.line_range:
-        typer.echo(f"log lines {loc.line_range[0]}-{loc.line_range[1]}")
-
-    result = classify_in(loaded, loc)
-    typer.echo(f"class {result.failure_class.value} (confidence {result.confidence:.2f})")
-    for ev in result.evidence:
-        typer.echo(f"  L{ev.line_no}: {ev.text}")
-    for check in result.next_checks:
-        typer.echo(f"next: {check}")
-
+    report = build_report(loaded)
+    render_terminal(report, file=sys.stdout)
     for err in loaded.log_errors.values():
         typer.echo(f"warning: {err}", err=True)

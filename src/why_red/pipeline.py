@@ -1,4 +1,4 @@
-"""Wires fetch + cache + locate. Later stages plug in here."""
+"""Wires fetch + cache + locate + classify + extract into a `Report`."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from why_red.classify.engine import classify
+from why_red.extract import extract
 from why_red.fetch.cache import RunCache
 from why_red.fetch.github import (
     LogUnavailableError,
@@ -15,7 +16,9 @@ from why_red.fetch.github import (
     fetch_run_payload,
 )
 from why_red.locate import failed_jobs, locate, step_line_range
+from why_red.models.excerpt import Excerpt
 from why_red.models.failure import Classification, FailureClass
+from why_red.models.report import Report
 from why_red.models.run import Location, Run
 
 
@@ -85,3 +88,28 @@ def classify_in(loaded: Loaded, location: Location | None) -> Classification:
     if text is None:
         return Classification(failure_class=FailureClass.UNCLASSIFIED, confidence=0.0)
     return classify(text, location)
+
+
+def extract_in(
+    loaded: Loaded, location: Location | None, classification: Classification
+) -> Excerpt:
+    """Build an `Excerpt` for the located job when its log was fetched."""
+    if location is None:
+        return Excerpt(job_id=0, total_lines=0)
+    text = loaded.logs.get(location.job_id)
+    if text is None:
+        return Excerpt(job_id=location.job_id, total_lines=0)
+    return extract(text, classification, location)
+
+
+def build_report(loaded: Loaded) -> Report:
+    """Run locate -> classify -> extract and return a complete `Report`."""
+    location = locate_in(loaded)
+    classification = classify_in(loaded, location)
+    excerpt = extract_in(loaded, location, classification)
+    return Report(
+        run=loaded.run,
+        location=location,
+        classification=classification,
+        excerpt=excerpt,
+    )

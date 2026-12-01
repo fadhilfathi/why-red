@@ -4,9 +4,9 @@ read (locate found nothing; the log for the located job never arrived)."""
 
 from __future__ import annotations
 
-from why_red.models.failure import FailureClass
-from why_red.models.run import Location, Run
-from why_red.pipeline import Loaded, classify_in
+from why_red.models.failure import Classification, FailureClass
+from why_red.models.run import Conclusion, Job, Location, Run, Step
+from why_red.pipeline import Loaded, build_report, classify_in, extract_in
 
 
 def _run() -> Run:
@@ -34,3 +34,39 @@ def test_location_with_a_fetched_log_runs_the_real_engine() -> None:
     loc = Location(job_id=1, job_name="j", step_number=1, step_name="s", reason="r")
     result = classify_in(loaded, loc)
     assert result.failure_class is FailureClass.TEST_FAILURE
+
+
+def test_extract_in_handles_no_location_and_missing_log() -> None:
+    uncls = Classification(failure_class=FailureClass.UNCLASSIFIED, confidence=0.0)
+    loaded = Loaded(run=_run(), logs={})
+    assert extract_in(loaded, None, uncls).lines == []
+    loc = Location(job_id=1, job_name="j", step_number=1, step_name="s", reason="r")
+    empty = extract_in(loaded, loc, uncls)
+    assert empty.job_id == 1
+    assert empty.lines == []
+
+
+def test_build_report_wires_locate_classify_and_extract() -> None:
+    run = Run(
+        id=1,
+        repo="o/r",
+        workflow_name="CI",
+        run_number=1,
+        event="push",
+        head_sha="0" * 40,
+        conclusion=Conclusion.FAILURE,
+        jobs=[
+            Job(
+                id=10,
+                name="test",
+                conclusion=Conclusion.FAILURE,
+                steps=[Step(number=1, name="pytest", conclusion=Conclusion.FAILURE)],
+            )
+        ],
+    )
+    loaded = Loaded(run=run, logs={10: "setup\nFAILED tests/test_a.py::test_b - boom\ndone\n"})
+    report = build_report(loaded)
+    assert report.location is not None
+    assert report.location.job_id == 10
+    assert report.classification.failure_class is FailureClass.TEST_FAILURE
+    assert any(line.line_no == 2 and line.highlight for line in report.excerpt.lines)
