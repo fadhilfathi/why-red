@@ -1,0 +1,81 @@
+name: why-red
+description: Diagnose why a GitHub Actions run failed and write the report to the job summary.
+
+inputs:
+  run-id:
+    description: GitHub Actions run ID or full run URL (defaults to the current workflow run).
+    required: false
+    default: ${{ github.run_id }}
+  format:
+    description: Output format (markdown, json, or terminal).
+    required: false
+    default: markdown
+  github-token:
+    description: GitHub token with actions:read permission for gh api.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+
+    - name: Install why-red
+      shell: bash
+      run: uv tool install why-red
+
+    - name: Run why-red
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        WHY_RED_RUN: ${{ inputs.run-id }}
+        WHY_RED_FORMAT: ${{ inputs.format }}
+        WHY_RED_DEFAULT_REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+
+        run_input="$WHY_RED_RUN"
+        repo="$WHY_RED_DEFAULT_REPO"
+
+        if [[ "$run_input" =~ ^https?://[^/]+/([^/]+/[^/]+)/actions/runs/([0-9]+) ]]; then
+          repo="${BASH_REMATCH[1]}"
+          run_id="${BASH_REMATCH[2]}"
+        elif [[ "$run_input" =~ ^[0-9]+$ ]]; then
+          run_id="$run_input"
+        else
+          echo "::error::Invalid run-id input: expected a numeric run ID or GitHub Actions run URL"
+          exit 2
+        fi
+
+        case "$WHY_RED_FORMAT" in
+          markdown)
+            flag="--markdown"
+            ;;
+          json)
+            flag="--json"
+            ;;
+          terminal)
+            flag=""
+            ;;
+          *)
+            echo "::error::Invalid format input '$WHY_RED_FORMAT': expected markdown, json, or terminal"
+            exit 2
+            ;;
+        esac
+
+        if [ -n "$flag" ]; then
+          output="$(why-red "$run_id" --repo "$repo" "$flag")"
+        else
+          output="$(why-red "$run_id" --repo "$repo")"
+        fi
+
+        printf '%s\n' "$output"
+
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          if [ "$WHY_RED_FORMAT" = "markdown" ]; then
+            printf '%s\n' "$output" >> "$GITHUB_STEP_SUMMARY"
+          else
+            why-red "$run_id" --repo "$repo" --markdown >> "$GITHUB_STEP_SUMMARY"
+          fi
+        fi
