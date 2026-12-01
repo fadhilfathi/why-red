@@ -5,7 +5,7 @@
 - [x] Repo is public.
 - [x] CI green on Python 3.11, 3.12, 3.13.
 - [x] Security workflow (gitleaks full history + pinned-action check) green.
-- [ ] PyPI package name `why-red` reserved (owner-side step; name confirmed free 2026-09-16).
+- [ ] PyPI package name `why-red` reserved — **deferred** (owner-side step; name confirmed free 2026-09-16; see [docs/RELEASING.md](RELEASING.md)).
 - [x] Pydantic schemas (run, classification, excerpt, report) documented in `docs/ARCHITECTURE.md`.
 - [x] No tags cut yet.
 
@@ -45,14 +45,14 @@
 - [x] Under 5 seconds on the largest fixture, timed in a test.
 - [x] Widen the `rich` pin past 14 once the renderer can be checked visually (dependabot PR #1 was closed for this reason).
 
-## P5 — JSON + markdown + Action wrapper + v1.0.0 (in progress)
+## P5 — JSON + markdown + Action wrapper + v1.0.0 (done 2026-12-01)
 
 - [x] `--json` output validated against a committed schema.
 - [x] `--markdown` output is directly pasteable.
 - [x] `action.yml` composite action added.
 - [x] README has a before/after asset and measured numbers.
 - [x] Switch `main` to PR-only with required checks (gate 3.11/3.12/3.13, windows-smoke, gitleaks, pinned-actions) before tagging. Direct pushes were kept through P4 because `make gate` before push covers a solo project.
-- [ ] Tag `v1.0.0`; release workflow publishes to PyPI.
+- [x] Tag `v1.0.0`; release workflow creates a GitHub Release (PyPI deferred - see [docs/RELEASING.md](RELEASING.md)).
 
 ## P6 — Optional AI layer (not started)
 
@@ -61,3 +61,7 @@
 - [ ] Sends only the excerpt, not the full log; a test asserts payload size is bounded by excerpt + prompt.
 - [ ] No test requires an API key.
 - [ ] Tool is fully functional with `--no-ai`.
+
+## Future
+
+- [ ] Publish to PyPI via Trusted Publishing (best practice — see [docs/RELEASING.md](RELEASING.md)).
