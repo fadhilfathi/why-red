@@ -41,7 +41,7 @@ testable in isolation with a fixture on disk.
 | UNCLASSIFIED has confidence 0.0 | `Classification` validator |
 | Every excerpt line has a 1-based line number that exists in the raw log | `ExcerptLine.line_no >= 1`, `Excerpt` validator against `total_lines` |
 | Excerpt lines are strictly ascending (no reordering, no duplicates) | `Excerpt` validator |
-| Log text is verbatim (ANSI stripped, never paraphrased) | Contract on `Evidence.text` / `ExcerptLine.text`; tested in P4 by comparing to the fixture |
+| Log text is verbatim (ANSI stripped, never paraphrased) | Contract on `Evidence.text` / `ExcerptLine.text`; verified against every fixture in `tests/test_extract.py` |
 | Unknown GitHub API fields do not break parsing | `extra="ignore"` on run models |
 | Models are immutable once built | `frozen=True` everywhere |
 
@@ -155,15 +155,19 @@ Input: raw log lines, `Classification`, `Location`. Output: `Excerpt`.
 - UNCLASSIFIED: the window is centred on the last line matching a generic
   error pattern (`error|Error|ERROR|FAIL|fatal|panic|Traceback|exit code`)
   inside the failing step's region, or the last 20 lines of the step if none.
-- `compression_ratio = total_lines / len(lines)` is the number the README
-  reports. It is measured per fixture in P4 and never hand-written.
+- `compression_ratio = total_lines / len(lines)` is computed on `Excerpt` and
+  printed in the terminal footer (never hand-written).
 
 ### 5. Render (`render/terminal.py`, `render/json.py`, `render/markdown.py`)
 
-- Terminal: rich panel. Header line: class, confidence, run link. Then the
-  excerpt with right-aligned line numbers, evidence lines highlighted. Then
-  `next_checks`. Footer: `N lines -> M lines`. Colors are optional; output must
-  encode under cp1252 (Windows CI job) and look right at 80 columns.
+- Terminal (`render/terminal.py`, implemented in P4): rich `Panel` using
+  `box.ASCII`. Title: class and confidence. Header lines: run metadata, URL,
+  located job/step, reason, and step line span. Then the excerpt with
+  right-aligned 1-based line numbers (`>` on evidence lines, `|` on context,
+  `... (N lines omitted)` on gaps). Then `Next steps:`. Footer:
+  `N lines -> M lines (X.Xx compression)`. Colors are enabled only on a TTY;
+  all rendered text is ASCII-safe so it encodes under cp1252 (verified in the
+  Windows CI job) and wraps cleanly at 80 columns.
 - `--json`: `Report.model_dump_json(indent=2)`. `schema_version` is bumped on
   any breaking change.
 - `--markdown`: the same content as a fenced block plus a two-row table,

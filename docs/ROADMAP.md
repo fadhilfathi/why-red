@@ -36,14 +36,14 @@
 - [x] No rule tuned against already-measured fixtures — rules were written once from the 12 fixtures' evidence and not revisited after measuring.
 - [x] Control check (P2 addition): every fixture whose labeled class has no rule comes back UNCLASSIFIED — 6/6, not 9/9, because 3 shipped classes at 2 fixtures each account for 6 of the 12 fixtures, leaving 6 outside.
 
-## P4 — Extraction + terminal render (not started)
+## P4 — Extraction + terminal render (done)
 
-- [ ] Every excerpt line maps to a real log line number, asserted by test.
-- [ ] Compression ratio measured and printed.
-- [ ] ANSI codes, progress-bar noise, and other log noise stripped, with tests.
-- [ ] Renders correctly under cp1252 (Windows CI job).
-- [ ] Under 5 seconds on the largest fixture, timed in a test.
-- [ ] Widen the `rich` pin past 14 once the renderer can be checked visually (dependabot PR #1 was closed for this reason).
+- [x] Every excerpt line maps to a real log line number, asserted by test.
+- [x] Compression ratio measured and printed.
+- [x] ANSI codes, progress-bar noise, and other log noise stripped, with tests.
+- [x] Renders correctly under cp1252 (Windows CI job).
+- [x] Under 5 seconds on the largest fixture, timed in a test.
+- [x] Widen the `rich` pin past 14 once the renderer can be checked visually (dependabot PR #1 was closed for this reason).
 
 ## P5 — JSON + markdown + Action wrapper + v1.0.0 (not started)
 
