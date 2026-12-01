@@ -45,3 +45,8 @@ jobs:
           enable-cache: true
       - run: uv sync --all-groups
       - run: uv run pytest -q
+      - name: cp1252 CLI smoke test
+        env:
+          PYTHONIOENCODING: cp1252
+          PYTHONUTF8: "0"
+        run: uv run why-red --fixture fixtures/cases/vite-eslint-failure
