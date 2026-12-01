@@ -1,6 +1,6 @@
 [project]
 name = "why-red"
-version = "0.0.1"
+version = "1.0.0"
 description = "Tells you why a GitHub Actions run failed: failure class, the log lines that prove it, and what to check next."
 readme = "README.md"
 license = "Apache-2.0"
@@ -9,7 +9,7 @@ authors = [{ name = "fadhilfathi" }]
 requires-python = ">=3.11,<3.14"
 keywords = ["github-actions", "ci", "debugging", "logs", "cli"]
 classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",

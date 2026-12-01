@@ -32,3 +32,7 @@ A test that can't fail proves nothing. Verify new tests by mutation: break the c
 - [ ] New/changed logic has a test, and that test was verified by mutation
 - [ ] Any new fixtures are redacted
 - [ ] No metric claims (accuracy, compression, speed) without a measurement backing them
+
+## Releasing
+
+See [docs/RELEASING.md](docs/RELEASING.md) for the release process and the planned PyPI Trusted Publishing setup.

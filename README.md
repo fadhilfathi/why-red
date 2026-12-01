@@ -3,8 +3,7 @@
 Tells you why a GitHub Actions run failed: failure class, the log lines that prove it, and what to check next.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/fadhilfathi/why-red/ci.yml?branch=main)](https://github.com/fadhilfathi/why-red/actions)
-[![PyPI](https://img.shields.io/pypi/v/why-red)](https://pypi.org/project/why-red/)
-[![Python versions](https://img.shields.io/pypi/pyversions/why-red)](https://pypi.org/project/why-red/)
+[![Release](https://img.shields.io/github/v/release/fadhilfathi/why-red)](https://github.com/fadhilfathi/why-red/releases)
 [![License](https://img.shields.io/github/license/fadhilfathi/why-red)](LICENSE)
 
 ## Before / After
@@ -52,9 +51,11 @@ Tells you why a GitHub Actions run failed: failure class, the log lines that pro
 ## Quickstart
 
 ```bash
-uv tool install why-red
-# or: pipx install why-red
+uv tool install git+https://github.com/fadhilfathi/why-red@v1.0.0
+# or: pipx install git+https://github.com/fadhilfathi/why-red@v1.0.0
 ```
+
+You can also download and install the wheel (`.whl`) directly from the [GitHub Release assets](https://github.com/fadhilfathi/why-red/releases/latest). PyPI distribution is planned (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 Requires the `gh` CLI, authenticated (`gh auth status`).
 
@@ -81,7 +82,7 @@ Run `why-red` directly in a workflow to diagnose a failed run and append the Mar
 ```yaml
 - name: Diagnose failed workflow run
   if: failure()
-  uses: fadhilfathi/why-red@<commit-sha>
+  uses: fadhilfathi/why-red@v1.0.0
   with:
     run-id: ${{ github.run_id }}      # numeric run ID or full Actions run URL
     format: markdown                  # markdown (default), json, or terminal
@@ -170,7 +171,6 @@ Only the extracted excerpt is sent, never the full log. Never required — the t
 - Requires `gh` CLI authentication.
 - Subject to GitHub's log retention limits (logs are deleted after 90 days by default).
 - Classification is rule-based; reports UNCLASSIFIED when unsure.
-- Not yet released.
 
 ## Development
 
@@ -179,7 +179,7 @@ uv sync --all-groups
 make gate
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), [docs/RELEASING.md](docs/RELEASING.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
