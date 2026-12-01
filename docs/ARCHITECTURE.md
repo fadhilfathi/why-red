@@ -168,10 +168,18 @@ Input: raw log lines, `Classification`, `Location`. Output: `Excerpt`.
   `N lines -> M lines (X.Xx compression)`. Colors are enabled only on a TTY;
   all rendered text is ASCII-safe so it encodes under cp1252 (verified in the
   Windows CI job) and wraps cleanly at 80 columns.
-- `--json`: `Report.model_dump_json(indent=2)`. `schema_version` is bumped on
-  any breaking change.
-- `--markdown`: the same content as a fenced block plus a two-row table,
-  meant to be pasted into an issue.
+- `--json` (`render/json.py`, implemented in P5): serializes `Report` as
+  indented ASCII/cp1252-safe JSON matching the committed Draft 2020-12 schema
+  at `schema/report.schema.json` (generated from
+  `Report.model_json_schema(mode="serialization")` via `make schema`).
+  `schema_version` is bumped on any breaking change. Tests validate all
+  fixtures against the committed schema and fail on model/schema drift.
+- `--markdown` (`render/markdown.py`, implemented in P5): GitHub-Flavored
+  Markdown with a failure-class heading, 4-column summary table (run, job,
+  step, compression ratio), location details, safely fenced excerpt block
+  (backtick fence automatically longer than any backtick run in the log), and
+  next steps. ASCII/cp1252-safe. `--json`, `--markdown`, and terminal output
+  are mutually exclusive in the CLI.
 
 ### 6. AI (`ai/provider.py`)
 

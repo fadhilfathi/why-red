@@ -7,7 +7,47 @@ Tells you why a GitHub Actions run failed: failure class, the log lines that pro
 [![Python versions](https://img.shields.io/pypi/pyversions/why-red)](https://pypi.org/project/why-red/)
 [![License](https://img.shields.io/github/license/fadhilfathi/why-red)](LICENSE)
 
-<!-- demo: before/after terminal screenshot goes here (P5) -->
+## Before / After
+
+**Before:** `fixtures/cases/pytest-test-failure-matrix` — a real failed `pytest-dev/pytest` GitHub Actions job log (`build (windows-py315)`): **974 raw lines** of timestamps, environment setup, wheel installs, and test progress output.
+
+**After:** `why-red --fixture fixtures/cases/pytest-test-failure-matrix` (**11 lines**, **88.5x compression**):
+
+```text
++- TEST_FAILURE (confidence 0.90) ---------------------------------------------+
+| run 34964800998 pytest-dev/pytest 'test' completed/failure                   |
+| url https://github.com/pytest-dev/pytest/actions/runs/34964800998            |
+| job  104401099719 build (windows-py315)                                      |
+| step 6 Test without coverage                                                 |
+| why  only failed step in job                                                 |
+| log lines 619-945                                                            |
+|                                                                              |
+|  925 | -------------- generated xml file: D:\a\pytest\pytest\junit.xml       |
+| ---------------                                                              |
+|  926 | =========================== short test summary info                   |
+| ===========================                                                  |
+|  927 > FAILED testing/test_skipping.py::test_skipped_folding - Failed:       |
+| nomatch: '*SKIP*2*test_one.py: Folding'                                      |
+|  928 |     and: '============================= test session starts           |
+| ============================='                                               |
+|  929 |     and: 'platform win32 -- Python 3.15.0rc2,                         |
+| pytest-9.2.0.dev322+g38b51f34c, pluggy-1.6.0'                                |
+|  930 |     and: 'rootdir:                                                    |
+| C:\\Users\\runneradmin\\AppData\\Local\\Temp\\pytest-of-unknown\\pytest-0\\t |
+| est_skipped_folding0'                                                        |
+|  931 |     and: 'collected 2 items'                                          |
+|  932 |     and: ''                                                           |
+|  933 |     and: 'test_one.py ss                                              |
+| [100%]'                                                                      |
+|  934 |     and: ''                                                           |
+|  935 |     and: '=========================== short test summary info         |
+| ==========================='                                                 |
+|                                                                              |
+| Next steps:                                                                  |
+|   - Re-run the named test in isolation: pytest <path>::<test>.               |
+|   - Check whether the assertion or fixture it depends on changed recently.   |
++- 974 lines -> 11 lines (88.5x compression) ----------------------------------+
+```
 
 ## Quickstart
 
@@ -19,11 +59,44 @@ uv tool install why-red
 Requires the `gh` CLI, authenticated (`gh auth status`).
 
 ```bash
-why-red <run-id>
-why-red <run-id> --json
+why-red <run-id>               # ASCII/cp1252-safe Rich terminal panel
+why-red <run-id> --json        # JSON matching schema/report.schema.json
+why-red <run-id> --markdown    # GitHub-Flavored Markdown (pasteable into issues/PRs)
 ```
 
+`--json`, `--markdown`, and the default terminal output are mutually exclusive.
+
 Read-only: never comments, reruns, or cancels.
+
+### Output formats
+
+- **Terminal (default):** Rich panel using ASCII box-drawing characters (safe under Windows `cp1252`), with 1-based log line numbers, `>` evidence markers, omitted-line counts, compression ratio, and next steps.
+- **`--json`:** Serializes the Pydantic `Report` model (`schema_version: 1`) as ASCII-safe JSON validated against the committed JSON Schema in [schema/report.schema.json](schema/report.schema.json) (regenerate with `make schema`).
+- **`--markdown`:** Emits GitHub-Flavored Markdown with a failure-class heading, a summary table (run link, job, step, compression), a safely fenced excerpt block (fence length automatically exceeds any backtick run in the log), and a next-steps checklist.
+
+### GitHub Action
+
+Run `why-red` directly in a workflow to diagnose a failed run and append the Markdown report to `$GITHUB_STEP_SUMMARY`:
+
+```yaml
+- name: Diagnose failed workflow run
+  if: failure()
+  uses: fadhilfathi/why-red@<commit-sha>
+  with:
+    run-id: ${{ github.run_id }}      # numeric run ID or full Actions run URL
+    format: markdown                  # markdown (default), json, or terminal
+    github-token: ${{ github.token }} # needs actions: read
+```
+
+See [action.yml](action.yml) for the composite action definition.
+
+## Measured numbers
+
+All numbers below are measured directly against the 12 committed fixtures in `fixtures/cases/`:
+
+- **Compression across 12 fixtures:** 22,979 raw lines -> 131 excerpt lines (**175.4x** aggregate; per-fixture range **13.6x – 1,600.0x**, median **206.5x**).
+- **Runtime on the largest fixture (`spring-boot-network-failure-2`, 4,459 lines):** **47.4 ms** median (49.7 ms max over 5 runs, end-to-end load + locate + classify + extract + render).
+- **Classification accuracy (`docs/ACCURACY.md`):** **1.00 precision / 1.00 recall** on the 3 shipped classes (`LINT_FAILURE`, `NETWORK_FAILURE`, `TEST_FAILURE`, support = 2 each) and **6/6** outside-class control fixtures correctly returned as `UNCLASSIFIED` (single-labeler caveat below).
 
 ## What it does
 

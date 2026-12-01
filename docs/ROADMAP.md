@@ -45,12 +45,12 @@
 - [x] Under 5 seconds on the largest fixture, timed in a test.
 - [x] Widen the `rich` pin past 14 once the renderer can be checked visually (dependabot PR #1 was closed for this reason).
 
-## P5 — JSON + markdown + Action wrapper + v1.0.0 (not started)
+## P5 — JSON + markdown + Action wrapper + v1.0.0 (in progress)
 
-- [ ] `--json` output validated against a committed schema.
-- [ ] `--markdown` output is directly pasteable.
-- [ ] `action.yml` composite action added.
-- [ ] README has a before/after asset and measured numbers.
+- [x] `--json` output validated against a committed schema.
+- [x] `--markdown` output is directly pasteable.
+- [x] `action.yml` composite action added.
+- [x] README has a before/after asset and measured numbers.
 - [ ] Switch `main` to PR-only with required checks (gate 3.11/3.12/3.13, windows-smoke, gitleaks, pinned-actions) before tagging. Direct pushes were kept through P4 because `make gate` before push covers a solo project.
 - [ ] Tag `v1.0.0`; release workflow publishes to PyPI.
 
