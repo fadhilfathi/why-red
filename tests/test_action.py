@@ -29,12 +29,13 @@ def test_action_metadata_and_inputs() -> None:
 
     inputs = action["inputs"]
     assert isinstance(inputs, dict)
-    for key in ("run-id", "format", "github-token"):
+    for key in ("run-id", "format", "github-token", "ai"):
         assert key in inputs, f"missing required input {key!r}"
         assert isinstance(inputs[key].get("description"), str)
         assert inputs[key]["description"]
 
     assert inputs["format"]["default"] == "markdown"
+    assert inputs["ai"]["default"] == "false"
 
 
 def test_action_composite_steps_are_pinned_and_injection_safe() -> None:
@@ -82,3 +83,15 @@ def test_action_installs_from_action_checkout() -> None:
     assert not re.search(r"\b(?:uv\s+tool|pip)\s+install\b.*\bwhy-red\b", script), (
         "action.yml must install from the action checkout, not from a package index"
     )
+
+
+def test_action_passes_ai_env_vars_safely() -> None:
+    action = _load_action()
+    steps = action["runs"]["steps"]
+    run_step = next(step for step in steps if step.get("name") == "Run why-red")
+    env = run_step.get("env")
+    assert isinstance(env, dict)
+    assert env.get("WHY_RED_AI") == "${{ inputs.ai }}"
+    assert env.get("WHY_RED_AI_BASE_URL") == "${{ env.WHY_RED_AI_BASE_URL }}"
+    assert env.get("WHY_RED_AI_API_KEY") == "${{ env.WHY_RED_AI_API_KEY }}"
+    assert env.get("WHY_RED_AI_MODEL") == "${{ env.WHY_RED_AI_MODEL }}"

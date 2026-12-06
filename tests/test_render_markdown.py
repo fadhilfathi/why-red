@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from why_red.models import (
+    AiSummary,
     Classification,
     Conclusion,
     Evidence,
@@ -177,3 +178,22 @@ def test_markdown_all_fixtures_are_ascii_cp1252_safe_and_well_formed(slug: str) 
     if report.excerpt.lines:
         fences = re.findall(r"^(`{3,})text\n(.*?)\n\1$", rendered, flags=re.MULTILINE | re.DOTALL)
         assert len(fences) == 1, f"{slug}: expected exactly one balanced fenced code block"
+
+
+def test_markdown_includes_ascii_safe_ai_summary() -> None:
+    base = _sample_report()
+    with_ai = base.model_copy(
+        update={
+            "ai": AiSummary(
+                model="gpt`test",
+                summary="Failure \u2014 assertion mismatch.",
+                suggested_fix="Update test \u2714",
+            )
+        }
+    )
+    out = render_markdown(with_ai)
+    assert out.isascii()
+    out.encode("cp1252")
+    assert "### AI summary (``gpt`test``)" in out
+    assert "Failure ? assertion mismatch." in out
+    assert "**Suggested fix:** Update test ?" in out

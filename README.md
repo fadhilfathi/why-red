@@ -51,8 +51,8 @@ Tells you why a GitHub Actions run failed: failure class, the log lines that pro
 ## Quickstart
 
 ```bash
-uv tool install git+https://github.com/fadhilfathi/why-red@v1.0.0
-# or: pipx install git+https://github.com/fadhilfathi/why-red@v1.0.0
+uv tool install git+https://github.com/fadhilfathi/why-red@v1.1.0
+# or: pipx install git+https://github.com/fadhilfathi/why-red@v1.1.0
 ```
 
 You can also download and install the wheel (`.whl`) directly from the [GitHub Release assets](https://github.com/fadhilfathi/why-red/releases/latest). PyPI distribution is planned (see [docs/RELEASING.md](docs/RELEASING.md)).
@@ -63,6 +63,7 @@ Requires the `gh` CLI, authenticated (`gh auth status`).
 why-red <run-id>               # ASCII/cp1252-safe Rich terminal panel
 why-red <run-id> --json        # JSON matching schema/report.schema.json
 why-red <run-id> --markdown    # GitHub-Flavored Markdown (pasteable into issues/PRs)
+why-red <run-id> --ai          # Optional AI summary on top of deterministic output
 ```
 
 `--json`, `--markdown`, and the default terminal output are mutually exclusive.
@@ -82,11 +83,12 @@ Run `why-red` directly in a workflow to diagnose a failed run and append the Mar
 ```yaml
 - name: Diagnose failed workflow run
   if: failure()
-  uses: fadhilfathi/why-red@v1.0.0
+  uses: fadhilfathi/why-red@v1.1.0
   with:
     run-id: ${{ github.run_id }}      # numeric run ID or full Actions run URL
     format: markdown                  # markdown (default), json, or terminal
     github-token: ${{ github.token }} # needs actions: read
+    ai: "false"                       # optional ("true" enables --ai when WHY_RED_AI_* are set)
 ```
 
 See [action.yml](action.yml) for the composite action definition.
@@ -157,13 +159,13 @@ solo project has, and it is wanted.
 
 ## Optional AI layer
 
-`--ai` adds a prose explanation on top of the deterministic classification. Off by default. Bring your own key via an OpenAI-compatible base URL:
+`--ai` adds a concise summary and suggested fix on top of the deterministic classification (explicitly disabled by `--no-ai`, off by default). Bring your own key via an OpenAI-compatible HTTPS base URL:
 
-- `WHY_RED_AI_BASE_URL`
+- `WHY_RED_AI_BASE_URL` (`https://` required; non-HTTPS URLs are rejected)
 - `WHY_RED_AI_API_KEY`
 - `WHY_RED_AI_MODEL`
 
-Only the extracted excerpt is sent, never the full log. Never required — the tool is fully functional without it.
+Uses Python's stdlib `urllib.request` with zero extra runtime dependencies. Only the deterministic classification and redacted excerpt are sent, never the full log. Missing configuration, HTTP/network errors, timeouts, or malformed responses degrade cleanly to `ai = null` without affecting deterministic output. Never required -- the tool is fully functional without it.
 
 ## Limitations
 

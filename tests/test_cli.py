@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from tests.conftest import FakeGh
@@ -99,3 +100,73 @@ def test_cli_json_and_markdown_are_mutually_exclusive() -> None:
     result = runner.invoke(app, ["--fixture", str(FIXTURE), "--json", "--markdown"])
     assert result.exit_code == 2
     assert "mutually exclusive" in result.output
+
+
+def test_cli_ai_is_off_by_default_and_no_ai_skips_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+    import urllib.request
+
+    monkeypatch.setenv("WHY_RED_AI_BASE_URL", "https://api.example.com/v1")
+    monkeypatch.setenv("WHY_RED_AI_API_KEY", "test-placeholder-key")
+    monkeypatch.setenv("WHY_RED_AI_MODEL", "gpt-test")
+
+    def _fail(*args: object, **kwargs: object) -> object:
+        raise AssertionError("AI provider must not be called unless --ai is passed")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fail)
+
+    default_res = runner.invoke(app, ["--fixture", str(FIXTURE), "--json"])
+    assert default_res.exit_code == 0, default_res.output
+    assert json.loads(default_res.output)["ai"] is None
+
+    no_ai_res = runner.invoke(app, ["--fixture", str(FIXTURE), "--no-ai", "--json"])
+    assert no_ai_res.exit_code == 0, no_ai_res.output
+    assert json.loads(no_ai_res.output)["ai"] is None
+
+
+def test_cli_ai_flag_renders_summary_and_degrades_cleanly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+    import urllib.request
+
+    from why_red.models.report import AiSummary
+
+    monkeypatch.setattr(
+        "why_red.pipeline.summarize",
+        lambda cls, exc: AiSummary(
+            model="gpt-test",
+            summary="Test failed due to skipped folding.",
+            suggested_fix="Inspect test_skipped_folding.",
+        ),
+    )
+
+    json_res = runner.invoke(app, ["--fixture", str(FIXTURE), "--ai", "--json"])
+    assert json_res.exit_code == 0, json_res.output
+    data = json.loads(json_res.output)
+    assert data["ai"] == {
+        "model": "gpt-test",
+        "summary": "Test failed due to skipped folding.",
+        "suggested_fix": "Inspect test_skipped_folding.",
+    }
+
+    md_res = runner.invoke(app, ["--fixture", str(FIXTURE), "--ai", "--markdown"])
+    assert md_res.exit_code == 0, md_res.output
+    assert "### AI summary (`gpt-test`)" in md_res.output
+    assert "Test failed due to skipped folding." in md_res.output
+
+    term_res = runner.invoke(app, ["--fixture", str(FIXTURE), "--ai"])
+    assert term_res.exit_code == 0, term_res.output
+    assert "AI summary (gpt-test):" in term_res.output
+    term_res.output.encode("cp1252")
+
+    # Provider failure still leaves deterministic output intact with exit code 0.
+    monkeypatch.setattr("why_red.pipeline.summarize", lambda cls, exc: None)
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **kw: None)
+    fallback_res = runner.invoke(app, ["--fixture", str(FIXTURE), "--ai", "--json"])
+    assert fallback_res.exit_code == 0, fallback_res.output
+    fallback_data = json.loads(fallback_res.output)
+    assert fallback_data["classification"]["failure_class"] == "TEST_FAILURE"
+    assert fallback_data["ai"] is None

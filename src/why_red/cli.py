@@ -61,6 +61,13 @@ def main(
     markdown_output: Annotated[
         bool, typer.Option("--markdown", help="Emit the report as GitHub-Flavored Markdown.")
     ] = False,
+    ai: Annotated[
+        bool,
+        typer.Option(
+            "--ai/--no-ai",
+            help="Add an optional AI summary on top of the deterministic report.",
+        ),
+    ] = False,
     version: Annotated[
         bool, typer.Option("--version", "-V", callback=_version, is_eager=True)
     ] = False,
@@ -88,15 +95,16 @@ def main(
         except GhError as exc:
             typer.echo(f"error: {exc}", err=True)
             raise typer.Exit(1) from exc
-    _print_report(loaded, output_format=output_format)
+    _print_report(loaded, output_format=output_format, ai=ai)
 
 
 def _print_report(
     loaded: Loaded,
     *,
     output_format: Literal["terminal", "json", "markdown"] = "terminal",
+    ai: bool = False,
 ) -> None:
-    report = build_report(loaded)
+    report = build_report(loaded, ai=ai)
     if output_format == "json":
         render_json(report, file=sys.stdout)
     elif output_format == "markdown":

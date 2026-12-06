@@ -1,6 +1,6 @@
 [project]
 name = "why-red"
-version = "1.0.0"
+version = "1.1.0"
 description = "Tells you why a GitHub Actions run failed: failure class, the log lines that prove it, and what to check next."
 readme = "README.md"
 license = "Apache-2.0"

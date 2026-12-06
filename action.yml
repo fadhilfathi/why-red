@@ -14,6 +14,10 @@ inputs:
     description: GitHub token with actions:read permission for gh api.
     required: false
     default: ${{ github.token }}
+  ai:
+    description: Enable optional AI summary (true or false; requires WHY_RED_AI_* env vars).
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -33,6 +37,10 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         WHY_RED_RUN: ${{ inputs.run-id }}
         WHY_RED_FORMAT: ${{ inputs.format }}
+        WHY_RED_AI: ${{ inputs.ai }}
+        WHY_RED_AI_BASE_URL: ${{ env.WHY_RED_AI_BASE_URL }}
+        WHY_RED_AI_API_KEY: ${{ env.WHY_RED_AI_API_KEY }}
+        WHY_RED_AI_MODEL: ${{ env.WHY_RED_AI_MODEL }}
         WHY_RED_DEFAULT_REPO: ${{ github.repository }}
       run: |
         set -euo pipefail
@@ -66,10 +74,23 @@ runs:
             ;;
         esac
 
+        case "${WHY_RED_AI:-false}" in
+          true|TRUE|1|yes|YES)
+            ai_flag="--ai"
+            ;;
+          false|FALSE|0|no|NO|"")
+            ai_flag="--no-ai"
+            ;;
+          *)
+            echo "::error::Invalid ai input '$WHY_RED_AI': expected true or false"
+            exit 2
+            ;;
+        esac
+
         if [ -n "$flag" ]; then
-          output="$(why-red "$run_id" --repo "$repo" "$flag")"
+          output="$(why-red "$run_id" --repo "$repo" "$flag" "$ai_flag")"
         else
-          output="$(why-red "$run_id" --repo "$repo")"
+          output="$(why-red "$run_id" --repo "$repo" "$ai_flag")"
         fi
 
         printf '%s\n' "$output"
@@ -78,6 +99,6 @@ runs:
           if [ "$WHY_RED_FORMAT" = "markdown" ]; then
             printf '%s\n' "$output" >> "$GITHUB_STEP_SUMMARY"
           else
-            why-red "$run_id" --repo "$repo" --markdown >> "$GITHUB_STEP_SUMMARY"
+            why-red "$run_id" --repo "$repo" --markdown "$ai_flag" >> "$GITHUB_STEP_SUMMARY"
           fi
         fi
