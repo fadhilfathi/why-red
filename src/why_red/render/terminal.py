@@ -79,6 +79,17 @@ def build_panel(report: Report) -> Panel:
         for check in cls.next_checks:
             lines.append(Text(_ascii_safe(f"  - {check}")))
 
+    if report.ai is not None:
+        lines.append(Text(""))
+        lines.append(Text(_ascii_safe(f"AI summary ({report.ai.model}):"), style="bold"))
+        for sline in report.ai.summary.splitlines() or [report.ai.summary]:
+            lines.append(Text(_ascii_safe(f"  {sline}")))
+        if report.ai.suggested_fix:
+            fix_lines = report.ai.suggested_fix.splitlines() or [report.ai.suggested_fix]
+            lines.append(Text(_ascii_safe(f"  Suggested fix: {fix_lines[0]}")))
+            for fline in fix_lines[1:]:
+                lines.append(Text(_ascii_safe(f"    {fline}")))
+
     title = Text(
         _ascii_safe(f"{cls.failure_class.value} (confidence {cls.confidence:.2f})"),
         style="bold",

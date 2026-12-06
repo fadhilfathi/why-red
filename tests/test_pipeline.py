@@ -5,6 +5,7 @@ read (locate found nothing; the log for the located job never arrived)."""
 from __future__ import annotations
 
 from why_red.models.failure import Classification, FailureClass
+from why_red.models.report import AiSummary
 from why_red.models.run import Conclusion, Job, Location, Run, Step
 from why_red.pipeline import Loaded, build_report, classify_in, extract_in
 
@@ -70,3 +71,40 @@ def test_build_report_wires_locate_classify_and_extract() -> None:
     assert report.location.job_id == 10
     assert report.classification.failure_class is FailureClass.TEST_FAILURE
     assert any(line.line_no == 2 and line.highlight for line in report.excerpt.lines)
+    assert report.ai is None
+
+
+def test_build_report_wires_optional_ai_only_when_enabled(monkeypatch: object) -> None:
+    import pytest
+
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    run = Run(
+        id=1,
+        repo="o/r",
+        workflow_name="CI",
+        run_number=1,
+        event="push",
+        head_sha="0" * 40,
+        conclusion=Conclusion.FAILURE,
+        jobs=[
+            Job(
+                id=10,
+                name="test",
+                conclusion=Conclusion.FAILURE,
+                steps=[Step(number=1, name="pytest", conclusion=Conclusion.FAILURE)],
+            )
+        ],
+    )
+    loaded = Loaded(run=run, logs={10: "FAILED tests/test_a.py::test_b - boom\n"})
+
+    monkeypatch.setattr(
+        "why_red.pipeline.summarize",
+        lambda cls, exc: AiSummary(model="gpt-test", summary="boom", suggested_fix="fix it"),
+    )
+    off = build_report(loaded)
+    assert off.ai is None
+
+    on = build_report(loaded, ai=True)
+    assert on.ai is not None
+    assert on.ai.summary == "boom"
+    assert on.ai.suggested_fix == "fix it"

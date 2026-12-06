@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from why_red.models import (
+    AiSummary,
     Classification,
     Conclusion,
     Evidence,
@@ -146,3 +147,22 @@ def test_render_treats_rich_markup_in_log_lines_literally() -> None:
     )
     out = render_terminal(report, width=100)
     assert "[bold red]literal[/bold red] [gw2] [ 90%]" in out
+
+
+def test_render_includes_ascii_safe_ai_summary() -> None:
+    base = _sample_report()
+    with_ai = base.model_copy(
+        update={
+            "ai": AiSummary(
+                model="gpt-test",
+                summary="Test failed \u2014 check [bold]assertion[/bold].",
+                suggested_fix="Run pytest \u2714",
+            )
+        }
+    )
+    out = render_terminal(with_ai, width=100)
+    assert out.isascii()
+    out.encode("cp1252")
+    assert "AI summary (gpt-test):" in out
+    assert "Test failed ? check [bold]assertion[/bold]." in out
+    assert "Suggested fix: Run pytest ?" in out

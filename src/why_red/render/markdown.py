@@ -114,6 +114,16 @@ def render_markdown(report: Report, *, file: TextIO | None = None) -> str:
             next_lines.append(f"- {_ascii_safe(check)}")
         blocks.append("\n".join(next_lines))
 
+    if report.ai is not None:
+        ai_lines = [
+            f"### AI summary ({_inline_code(report.ai.model)})",
+            "",
+            _ascii_safe(report.ai.summary),
+        ]
+        if report.ai.suggested_fix:
+            ai_lines.extend(["", f"**Suggested fix:** {_ascii_safe(report.ai.suggested_fix)}"])
+        blocks.append("\n".join(ai_lines))
+
     rendered = "\n\n".join(blocks) + "\n"
     if file is not None:
         file.write(rendered)

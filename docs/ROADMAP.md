@@ -54,13 +54,13 @@
 - [x] Switch `main` to PR-only with required checks (gate 3.11/3.12/3.13, windows-smoke, gitleaks, pinned-actions) before tagging. Direct pushes were kept through P4 because `make gate` before push covers a solo project.
 - [x] Tag `v1.0.0`; release workflow creates a GitHub Release (PyPI deferred - see [docs/RELEASING.md](RELEASING.md)).
 
-## P6 — Optional AI layer (not started)
+## P6 — Optional AI layer (done 2026-12-06)
 
-- [ ] `--ai` flag, off by default.
-- [ ] Provider configured via an OpenAI-compatible base URL.
-- [ ] Sends only the excerpt, not the full log; a test asserts payload size is bounded by excerpt + prompt.
-- [ ] No test requires an API key.
-- [ ] Tool is fully functional with `--no-ai`.
+- [x] `--ai` flag, off by default (`--ai` / `--no-ai`).
+- [x] Provider configured via an OpenAI-compatible HTTPS base URL (`WHY_RED_AI_BASE_URL`, `WHY_RED_AI_API_KEY`, `WHY_RED_AI_MODEL`) using stdlib `urllib.request` only.
+- [x] Sends only the classification and redacted excerpt, not the full log; a test asserts payload size is bounded by excerpt + prompt.
+- [x] No test requires an API key.
+- [x] Tool is fully functional with `--no-ai` and degrades cleanly to `ai = None` on any provider failure.
 
 ## Future
 

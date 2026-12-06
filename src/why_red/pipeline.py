@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from why_red.ai import summarize
 from why_red.classify.engine import classify
 from why_red.extract import extract
 from why_red.fetch.cache import RunCache
@@ -102,14 +103,16 @@ def extract_in(
     return extract(text, classification, location)
 
 
-def build_report(loaded: Loaded) -> Report:
-    """Run locate -> classify -> extract and return a complete `Report`."""
+def build_report(loaded: Loaded, *, ai: bool = False) -> Report:
+    """Run locate -> classify -> extract (and optional AI summary) into a `Report`."""
     location = locate_in(loaded)
     classification = classify_in(loaded, location)
     excerpt = extract_in(loaded, location, classification)
+    ai_summary = summarize(classification, excerpt) if ai else None
     return Report(
         run=loaded.run,
         location=location,
         classification=classification,
         excerpt=excerpt,
+        ai=ai_summary,
     )
